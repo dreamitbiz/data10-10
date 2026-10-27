@@ -14,6 +14,9 @@
   else root.MinutesLogic = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
+  /* 판(版) — index.html 의 ?v= · app.js 의 APP_VERSION 과 같아야 합니다(scripts/bump-version.mjs 로 함께 올림).
+     브라우저가 옛 logic.js 와 새 app.js 를 섞어 쓰면 app.js 가 이 값을 보고 계산을 멈춥니다. */
+  var VERSION = '2026-10-27.1';
 
   var SCHEMA = 1;
 
@@ -913,6 +916,7 @@
   }
 
   return {
+    VERSION: VERSION,
     SCHEMA: SCHEMA, ROLES: ROLES, ROLE_KEYS: ROLE_KEYS, DEFAULT_TEMPLATES: DEFAULT_TEMPLATES,
     normLabel: normLabel, guessRole: guessRole, typeOfRole: typeOfRole, defaultTemplates: defaultTemplates, cleanTemplate: cleanTemplate,
     templateFromText: templateFromText, emptyValues: emptyValues, emptyValue: emptyValue, isEmptyValue: isEmptyValue,

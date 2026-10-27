@@ -235,5 +235,12 @@ test('저장 형식 다듬기 — 망가진 값 · 옛 기본 서식 빠짐 · �
   assert.equal(L.cleanDb(null).templates.length, 3);
 });
 
+const { versions } = await import('../scripts/bump-version.mjs');
+test('판 맞추기 — index.html ?v= · logic.js · app.js 가 같은 판 (scripts/bump-version.mjs)', () => {
+  const v = versions();
+  assert.equal(v.logic, L.VERSION, 'logic.js VERSION'); assert.equal(v.app, L.VERSION, 'app.js APP_VERSION');
+  assert.ok(v.html.length >= 7 && v.html.every(x => x === L.VERSION), 'index.html 의 모든 js·css 에 ?v=' + L.VERSION + ' — ' + JSON.stringify(v.html));
+});
+
 await Promise.all(pending);
 console.log('\n' + passed + '개 통과' + (failed ? ' · 실패 ' + failed : ''));
