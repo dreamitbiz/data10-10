@@ -16,7 +16,7 @@
  "page_css": "standalone",
  "owner": "나선준",
  "title": "AI 기반 회의록 요약 도우미",
- "version": "2.0",
+ "version": "2.1",
  "date": "2026-11-10",
  "summary": "회의 직후 메모장 · 워드로 적은 메모와 회의록 서식을 넣으면 결정 사항과 Action Item(할 일 · 담당 · 기한)까지 서식 칸에 맞춰 정리하는 브라우저 도구입니다. 반자동 AI · 로컬 LLM · AI 없는 규칙 초안 중 하나로 정리합니다.",
  "background": [
@@ -59,6 +59,10 @@
   {
    "req": "회의 녹음 → 글 · 팀 공유 · 알림",
    "impl": "3단계 — 범위 확정 후"
+  },
+  {
+   "req": "사내 보안으로 웹 주소가 막힐 때 로컬 PC 에서 실행(exe · Non Archive)",
+   "impl": "HTML 한 파일(설치 · exe 없음, 더블클릭) 권장 · 선택으로 PyInstaller --onedir --noarchive 실행기 만드는 순서(tools/local-exe)"
   }
  ],
  "features": [
@@ -89,12 +93,16 @@
   {
    "name": "로그인 · 사용 승인",
    "desc": "회사 메일이나 개인 메일로 가입해 사용 신청을 하면 관리자가 승인합니다."
+  },
+  {
+   "name": "로컬 실행(HTML 한 파일)",
+   "desc": "설정에서 HTML 파일 한 개를 받아 PC 에 두고 더블클릭해 씁니다. 설치 · 로그인 없이 열리고 외부 주소를 부르지 않습니다. 꼭 exe 가 필요하면 Non Archive(폴더형) 실행기를 만듭니다."
   }
  ],
  "pipeline": [
   {
-   "step": "로그인 · 승인",
-   "desc": "메일 + 비밀번호로 가입하고 사용 신청 → 관리자 승인"
+   "step": "로그인 · 승인 / 로컬 실행",
+   "desc": "웹: 메일 + 비밀번호로 가입 → 관리자 승인 · 사내 PC: HTML 한 파일을 더블클릭(로그인 생략)"
   },
   {
    "step": "서식 고르기",
@@ -173,7 +181,7 @@
     "js/auth-config.js",
     "Supabase data1010_members",
     "사용 신청 → 관리자 승인",
-    "내 PC 는 로그인 생략"
+    "내 PC · HTML 한 파일은 로그인 생략"
    ]
   },
   {
@@ -186,9 +194,9 @@
   {
    "name": "검증 (test/ · scripts/)",
    "items": [
-    "test/logic.test.mjs 25",
-    "test/ai-endpoint.test.mjs 13",
-    "scripts/browser-check.cjs"
+    "test/logic.test.mjs 26",
+    "test/ai-endpoint.test.mjs 14",
+    "scripts/browser-check.cjs(폴더 · 한 파일 · 127.0.0.1)"
    ]
   },
   {
@@ -196,7 +204,8 @@
    "note": "내 깃허브 · 내 Supabase 로 옮길 수 있음",
    "items": [
     "data10-10.jobability.co.kr",
-    "docs/내_깃허브로_옮기기.md"
+    "docs/내_깃허브로_옮기기.md",
+    "HTML 한 파일(dist) · 선택: Non Archive 실행기(tools/local-exe)"
    ]
   }
  ],
@@ -312,6 +321,34 @@
      "h": 2
     }
    ]
+  },
+  {
+   "name": "05 설정 — 로컬 실행",
+   "blocks": [
+    {
+     "label": "왼쪽 메뉴 00~05 · 상단 바(AI 연결 상태)",
+     "dark": true
+    },
+    {
+     "label": "HTML 한 파일로 쓰기 — 「HTML 한 파일로 받기」 단추(판 표시) · 한 파일 판이면 「지금 열린 것이 한 파일 판」 안내",
+     "h": 2
+    },
+    {
+     "label": "쓰는 순서 5 — 받기 · 더블클릭 · 이 브라우저에 저장 · 새 판 덮어쓰기 · AI 연결(CORS)",
+     "h": 3
+    },
+    {
+     "cols": [
+      "선택: exe(Non Archive) — tools/local-exe",
+      "보안 정책에 따라 막힐 수 있음 → 한 파일 먼저"
+     ],
+     "h": 1
+    },
+    {
+     "label": "AI 연결(로컬 LLM) · 이름 가리기 · 백업 · 옮기기",
+     "h": 2
+    }
+   ]
   }
  ],
  "screenshot": {
@@ -327,20 +364,23 @@
   "AI 답은 JSON · 칸 이름 묶음 · 마크다운 표를 모두 읽고, <think>…</think> 는 떼어 냅니다."
  ],
  "tests": {
-  "logic": 25,
+  "logic": 26,
   "smoke": 0,
   "ci": false,
   "notes": [
-   "node test/logic.test.mjs 25개 — 가상 메모 3건을 정답 견본과 비교, 다른 서식, ANSI · 워드 파일, 워드 양식 → 서식, AI 답 3가지 모양, 망가진 답, 지어낸 담당 · 기한 · 결정 표시, Action Item, 내보내기, 저장 형식.",
-   "node test/ai-endpoint.test.mjs 13개 — Ollama · LM Studio 주소, https 페이지 → localhost 경고, file:// 허용.",
-   "일부러 깨뜨려 확인(1단계): 이름 되돌리기 · 가리기 · 「미정 · 검토 중」 거르기를 빼면 해당 시험이 실패합니다."
+   "node test/logic.test.mjs 26개 — 가상 메모 3건을 정답 견본과 비교, 다른 서식, ANSI · 워드 파일, 워드 양식 → 서식, AI 답 3가지 모양, 망가진 답, 지어낸 담당 · 기한 · 결정 표시, Action Item, 내보내기, 저장 형식, HTML 한 파일(낡지 않음 · 외부 파일 없음 · 같은 판 · 스크립트 끊김 없음).",
+   "node test/ai-endpoint.test.mjs 14개 — Ollama · LM Studio 주소, https 페이지 → localhost 경고, file:// 허용, 파일로 열었을 때 사내 서버 CORS(Origin: null) 경고.",
+   "일부러 깨뜨려 확인: 이름 되돌리기 · 가리기 · 「미정 · 검토 중」 거르기(1단계), dist 낡음 · fresh-guard file:// 생략 · 스크립트 끊는 글자 · CORS 경고(v2.1)를 빼면 해당 시험이 실패합니다.",
+   "scripts/browser-check.cjs — 폴더(file://) · HTML 한 파일(외부 요청 끊음) · run_local.py(127.0.0.1) 세 방식, 1280 · 390 · 360px, 가로 넘침 0 · 콘솔 오류 0."
   ]
  },
  "limits": [
   "업무 자료(회의록 · 서식 · 메모)는 아직 팀 공유 DB 가 아니라 이 브라우저에 저장합니다. JSON 백업으로 옮깁니다.",
   "실제 회의록 서식 · 메모 · 완성 회의록(정답 견본)을 아직 받지 않아 모두 가상 예시로 맞췄습니다.",
   "실제 로컬 LLM(Ollama)으로 끝까지 보내는 확인은 하지 않았습니다 — 요청 · 응답 모양은 가짜 서버 시험으로 확인했습니다.",
-  "옛 워드(.doc) · 한글(.hwp) 읽기, 회의 녹음 → 글, 알림은 하지 않습니다."
+  "옛 워드(.doc) · 한글(.hwp) 읽기, 회의 녹음 → 글, 알림은 하지 않습니다.",
+  "Windows 실행 파일(exe)은 개발 PC(macOS)에서 만들 수 없어 만들어 보지 않았습니다 — Windows 에서 tools/local-exe/build_exe.bat 로 만듭니다. 회사 보안 정책에 따라 이것도 막힐 수 있어 HTML 한 파일을 먼저 권합니다.",
+  "HTML 한 파일 · 실행기 · 웹 주소는 브라우저 저장소가 서로 따로입니다(백업 JSON 으로 옮김). 파일로 열면 사내 AI 서버가 Origin: null 요청을 허용해야 자동 보내기가 됩니다."
  ],
  "next": [
   "팀 공유 저장 — 회의록과 Action Item 을 팀이 함께 보기(요청자 Supabase)",
@@ -349,6 +389,15 @@
   "옛 워드(.doc) · 한글(.hwp) 읽기, 지난 회의록 이어 보기"
  ],
  "versions": [
+  {
+   "ver": "2.1",
+   "date": "2026-11-10",
+   "changes": [
+    "로컬 실행 — HTML 한 파일(dist/data10-10_회의록요약도우미.html, 설치 · exe 없이 더블클릭) · 설정의 「HTML 한 파일로 받기」",
+    "선택: Non Archive 실행기(tools/local-exe — PyInstaller --onedir --noarchive, 내 PC 127.0.0.1 에서만 열림)",
+    "파일로 열었을 때 사내 AI 서버 CORS(Origin: null) 안내"
+   ]
+  },
   {
    "ver": "2.0",
    "date": "2026-11-10",
@@ -383,6 +432,16 @@
   }
  ],
  "devlog": [
+  {
+   "date": "2026-11-10",
+   "title": "v2.1 로컬 실행",
+   "items": [
+    "요청: 회사 보안으로 웹이 막힐 수 있어 로컬 PC 에서 exe(Non Archive)로 실행",
+    "HTML 한 파일(dist) — index.html · css · js · vendor 를 한 파일로, 판을 올리면 함께 다시 만듦, file:// 에서는 로그인 · fresh-guard 생략",
+    "선택: tools/local-exe — run_local.py(표준 라이브러리, 127.0.0.1) · build_exe.bat(--onedir --noarchive) · README. Windows exe 는 Windows 에서 만들어야 함",
+    "로직 테스트 26개 · AI 연결 14개, 화면 점검 폴더 99 · 한 파일 105 · 127.0.0.1 99(1280 · 390 · 360px)"
+   ]
+  },
   {
    "date": "2026-11-10",
    "title": "최종 기획서 · 로그인",

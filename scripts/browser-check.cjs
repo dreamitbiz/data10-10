@@ -1,10 +1,16 @@
 /* 화면 점검 — 헤드리스 Chromium 으로 file:// 를 열어 흐름 전체를 눌러 봅니다(개발용, 배포 파일 아님)
    실행: PLAYWRIGHT=<playwright 패키지 폴더> node scripts/browser-check.cjs
-   예)   PLAYWRIGHT="../hd-project05/node_modules/playwright" node scripts/browser-check.cjs */
+   예)   PLAYWRIGHT="../hd-project05/node_modules/playwright" node scripts/browser-check.cjs
+   SINGLE=1 이면 HTML 한 파일(dist/…html)을 http · https 요청을 모두 끊고 같은 흐름으로 봅니다.
+   BASE=http://127.0.0.1:18610/ 이면 그 주소(tools/local-exe/run_local.py)로 엽니다. */
 const path = require('path');
 const { chromium } = require(path.resolve(process.env.PLAYWRIGHT || 'playwright'));
 const ROOT = path.resolve(__dirname, '..');
-const URL = 'file://' + ROOT + '/index.html';
+const SINGLE = process.env.SINGLE === '1';
+const SINGLE_FILE = path.join(ROOT, 'dist', 'data10-10_회의록요약도우미.html');
+const URL = process.env.BASE ? process.env.BASE.replace(/\/?$/, '/') + 'index.html'
+  : SINGLE ? require('url').pathToFileURL(SINGLE_FILE).href : 'file://' + ROOT + '/index.html';
+console.log('연 주소: ' + URL);
 const S = require(path.join(ROOT, 'js/samples.js'));
 
 let ok = 0, bad = 0;
@@ -26,7 +32,7 @@ async function overflow(page) {
 
 (async () => {
   const browser = await chromium.launch();
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 390, 360]) {
     console.log('\n[폭 ' + width + 'px]');
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, acceptDownloads: true });
     const page = await ctx.newPage();
@@ -35,6 +41,8 @@ async function overflow(page) {
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('dialog', (d) => d.accept());
+    const outside = [];
+    if (SINGLE) await page.route(/^https?:/, (r) => { outside.push(r.request().url()); r.abort(); });
     await page.goto(URL + '#/home');
     check('첫 화면 — 흐름 4단계 · 예시 3개', (await page.locator('.steps li').count()) === 4 && (await page.locator('.sample-list .btn').count()) === 3);
     let ov = await overflow(page); check('가로 넘침 없음(한눈에 보기)', !ov.length, ov.join(', '));
@@ -127,6 +135,16 @@ async function overflow(page) {
     await page.goto(URL + '#/settings');
     check('설정 — 서버 종류에 Ollama', (await page.locator('#aiSettings option').allInnerTexts()).some((t) => t.includes('Ollama')));
     ov = await overflow(page); check('가로 넘침 없음(설정)', !ov.length, ov.join(', '));
+    check('설정 — HTML 한 파일 안내 카드', (await page.locator('#singleCard').count()) === 1);
+    if (SINGLE) {
+      check('HTML 한 파일 — 받기 단추 대신 「지금 열린 것이 한 파일 판」 안내', (await page.locator('#singleDownload').count()) === 0 && (await page.locator('#singleCard .alert').innerText()).includes('HTML 한 파일 판'));
+      check('HTML 한 파일 — 꼬리말에 (HTML 한 파일)', (await page.locator('.site-footer .ver').innerText()).includes('HTML 한 파일'));
+      check('HTML 한 파일 — 외부 주소 요청 0건', !outside.length, outside.join(' '));
+    } else {
+      const href = await page.locator('#singleDownload').getAttribute('href');
+      check('설정 — 「HTML 한 파일로 받기」가 dist 파일을 가리킴', href === 'dist/data10-10_회의록요약도우미.html' && require('fs').existsSync(path.join(ROOT, href)), href);
+    }
+    check('로그인 생략(파일 · 내 PC) — 로그인 대문 없음', (await page.locator('#authGate').count()) === 0);
 
     check('콘솔 오류 없음', !errors.length, errors.join(' | '));
     await ctx.close();

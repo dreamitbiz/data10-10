@@ -1,6 +1,7 @@
 // 판(版) 올리기 — index.html 의 ?v= · js/logic.js VERSION · js/app.js APP_VERSION 을 한 번에 같은 값으로.
 //   node scripts/bump-version.mjs 2026-10-28.1   (값을 주지 않으면 오늘 날짜 + .1)
 //   node scripts/bump-version.mjs --check        (세 곳이 같은지만 봄 — test/logic.test.mjs 도 같은 검사를 함)
+// 판을 올리면 HTML 한 파일(dist/…html, scripts/build-single.mjs)도 같은 판으로 다시 만듭니다.
 // 왜: GitHub Pages 는 js·css 를 10분 캐시하므로 같은 주소면 브라우저가 옛 logic.js 와 새 app.js 를 섞어 쓸 수 있습니다.
 //     ?v= 가 바뀌면 새 주소라 반드시 새로 받고, 그래도 섞이면 app.js 가 판이 다르다고 멈춥니다.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
@@ -28,5 +29,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     s = fs.readFileSync(F.logic[0], 'utf8').replace(F.logic[1], "var VERSION = '" + V + "';"); fs.writeFileSync(F.logic[0], s);
     s = fs.readFileSync(F.app[0], 'utf8').replace(F.app[1], "var APP_VERSION = '" + V + "';"); fs.writeFileSync(F.app[0], s);
     console.log('판 ' + V + ' 로 올림');
+    const { buildSingle, OUT } = await import('./build-single.mjs');
+    fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, buildSingle().html);
+    console.log('HTML 한 파일 다시 만듦: ' + path.relative(ROOT, OUT));
   }
 }

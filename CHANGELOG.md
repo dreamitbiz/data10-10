@@ -2,6 +2,14 @@
 
 버전마다 기획서 워드 판을 `docs/기획서/` 에 남긴다(옛 판을 지우지 않는다).
 
+## v2.1 — 2026-11-10
+
+- 로컬 실행 — HTML 한 파일(dist/data10-10_회의록요약도우미.html, 설치 · exe 없이 더블클릭) · 설정의 「HTML 한 파일로 받기」
+- 선택: Non Archive 실행기(tools/local-exe — PyInstaller --onedir --noarchive, 내 PC 127.0.0.1 에서만 열림)
+- 파일로 열었을 때 사내 AI 서버 CORS(Origin: null) 안내
+
+기획서: `docs/기획서/data10-10_나선준_AI기반회의록요약도우미_기획서_v2.1.docx`
+
 ## v2.0 — 2026-11-10
 
 - 최종 기획서 — 파이프라인 · 아키텍처 · 와이어프레임 정리
